@@ -1,453 +1,241 @@
 <!DOCTYPE html>
-<!-- word_study 网页预览版（功能与 Flutter 版对齐）—— 版权归邓杭标dHb所有 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Word Study 背单词 · 网页预览版</title>
-<style>
-  /* ===== 配色与 Flutter 版 AppConfig 一致 ===== */
-  :root{
-    --primary:#5B8DEF; --accent:#FF9F6E; --bg:#F6F7FB;
-    --correct:#66BB8A; --wrong:#E57373; --text:#333; --sub:#888;
-  }
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-       background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;
-       min-height:100vh;display:flex;flex-direction:column}
-  header{background:#fff;padding:16px;text-align:center;font-size:18px;
-         font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.06);position:sticky;top:0;z-index:10}
-  main{flex:1;padding:16px;overflow-y:auto;padding-bottom:80px}
-  .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;
-        box-shadow:0 2px 8px rgba(0,0,0,.06)}
-  .row{display:flex;align-items:center;gap:12px}
-  .grow{flex:1}
-  .btn{border:none;border-radius:26px;padding:14px 20px;font-size:17px;color:#fff;
-       cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
-  .btn:disabled{opacity:.4}
-  .btn-primary{background:var(--primary)} .btn-accent{background:var(--accent)}
-  .btn-correct{background:var(--correct)} .btn-wrong{background:var(--wrong)}
-  .btn-outline{background:#fff;color:var(--primary);border:1px solid var(--primary)}
-  .muted{color:var(--sub);font-size:13px}
-  /* 进度条 */
-  .progress{height:12px;background:#eee;border-radius:8px;overflow:hidden}
-  .progress>i{display:block;height:100%;background:var(--primary);border-radius:8px;transition:width .3s}
-  /* 翻转卡片 */
-  .flip-wrap{perspective:1000px;height:380px}
-  .flip-inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
-  .flip-inner.flipped{transform:rotateY(180deg)}
-  .face{position:absolute;inset:0;backface-visibility:hidden;background:#fff;
-        border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.08);overflow:hidden;
-        display:flex;flex-direction:column}
-  .face.back{transform:rotateY(180deg)}
-  .face img{width:100%;height:150px;object-fit:cover;background:#f0f0f0}
-  .word-big{font-size:34px;font-weight:700}
-  .phonetic{color:var(--sub);font-size:16px;margin-top:4px}
-  .speak{background:none;border:none;font-size:30px;cursor:pointer;color:var(--primary);margin-top:8px}
-  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
-  .meaning{font-size:22px;margin:12px 0}
-  .example{font-style:italic;color:#666;font-size:15px}
-  .stars{color:var(--accent);font-size:16px}
-  /* 底部导航 */
-  nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
-      background:#fff;display:flex;box-shadow:0 -1px 6px rgba(0,0,0,.08)}
-  nav button{flex:1;border:none;background:none;padding:10px 0 12px;font-size:12px;
-             color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-  nav button.active{color:var(--primary);font-weight:700}
-  nav button span{font-size:20px}
-  /* 答题选项 */
-  .option{width:100%;padding:14px;margin-bottom:10px;border:1px solid #e0e0e0;border-radius:12px;
-          background:#fff;font-size:16px;cursor:pointer;text-align:left}
-  .option.right{background:var(--correct);color:#fff;border-color:var(--correct)}
-  .option.bad{background:var(--wrong);color:#fff;border-color:var(--wrong)}
-  /* 统计 */
-  .stat-grid{display:flex;gap:10px}
-  .stat-grid .card{flex:1;text-align:center}
-  .stat-num{font-size:24px;font-weight:700}
-  .bars{display:flex;align-items:flex-end;gap:8px;height:160px;padding-top:10px}
-  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
-  .bar{width:100%;max-width:36px;background:var(--primary);border-radius:6px 6px 0 0;min-height:2px}
-  .bar-label{font-size:11px;color:var(--sub)}
-  .tag{background:rgba(229,115,115,.12);color:var(--wrong);border-radius:8px;padding:2px 8px;font-size:12px}
-  .finish{text-align:center;padding:60px 0}
-  .finish .emoji{font-size:64px}
-  h2{font-size:16px;margin-bottom:10px}
-  .select{padding:6px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="中式婚礼电子请柬 DIY 工坊：上传照片、编辑时间地点、插入地图导航，一键导出高清图片">
+<title>囍 · 婚礼请柬工坊</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header id="header">Word Study 背单词</header>
-<main id="view"></main>
-<nav id="nav"></nav>
 
-<script>
-/* ======================================================================
- * word_study 网页预览版
- * 数据存储：localStorage（对应 Flutter 版的 sqflite）
- * SRS：SM-2 算法（与 Flutter 版 SrsEngine 一致）
- * 发音：Web SpeechSynthesis（对应 flutter_tts）
- * ==================================================================== */
+<header class="topbar">
+  <div class="brand"><span class="brand-xi">囍</span>婚礼请柬工坊<span class="brand-sub">中式电子请柬 · 照片DIY · 地图导航</span></div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btnPrint" type="button">🖨 打印 / PDF</button>
+    <button class="btn primary" id="btnExport" type="button">⬇ 下载图片</button>
+  </div>
+</header>
 
-// ---------- 内置 CET-4 示例词库（与 Flutter 版 kBuiltinWords 一致）----------
-const BUILTIN_WORDS = [
-  ['abandon','/əˈbændən/','v. 放弃；抛弃','He abandoned his car in the snow.'],
-  ['ability','/əˈbɪləti/','n. 能力；才能','She has the ability to solve problems quickly.'],
-  ['absorb','/əbˈzɔːb/','v. 吸收；吸引','Plants absorb sunlight for energy.'],
-  ['academic','/ˌækəˈdemɪk/','adj. 学术的；学院的','He has a strong academic background.'],
-  ['access','/ˈækses/','n./v. 进入；使用权','Students have access to the library.'],
-  ['achieve','/əˈtʃiːv/','v. 实现；取得','You can achieve your goals with effort.'],
-  ['adapt','/əˈdæpt/','v. 适应；改编','We must adapt to the new environment.'],
-  ['benefit','/ˈbenɪfɪt/','n./v. 好处；受益于','Exercise benefits both body and mind.'],
-  ['challenge','/ˈtʃælɪndʒ/','n./v. 挑战','This job is a real challenge for me.'],
-  ['communicate','/kəˈmjuːnɪkeɪt/','v. 交流；沟通','We communicate with each other every day.'],
-  ['culture','/ˈkʌltʃə(r)/','n. 文化','Chinese culture has a long history.'],
-  ['decision','/dɪˈsɪʒn/','n. 决定；决心','Making a decision is not always easy.'],
-  ['efficient','/ɪˈfɪʃnt/','adj. 高效的','This is a very efficient way to learn words.'],
-  ['environment','/ɪnˈvaɪrənmənt/','n. 环境','We should protect the environment.'],
-  ['experience','/ɪkˈspɪəriəns/','n./v. 经验；经历','Travel gives you new experiences.'],
-  ['focus','/ˈfəʊkəs/','v./n. 集中；焦点','Please focus on your study.'],
-  ['habit','/ˈhæbɪt/','n. 习惯','Reading is a good habit.'],
-  ['improve','/ɪmˈpruːv/','v. 改善；提高','Practice helps you improve your English.'],
-  ['knowledge','/ˈnɒlɪdʒ/','n. 知识','Knowledge is power.'],
-  ['memory','/ˈmeməri/','n. 记忆；回忆','This song brings back many memories.'],
-  ['opportunity','/ˌɒpəˈtjuːnəti/','n. 机会','Do not miss this great opportunity.'],
-  ['practice','/ˈpræktɪs/','n./v. 练习；实践','Practice makes perfect.'],
-  ['progress','/ˈprəʊɡres/','n./v. 进步；进展','You are making great progress.'],
-  ['review','/rɪˈvjuː/','v./n. 复习；回顾','Review the words before the test.'],
-  ['vocabulary','/vəˈkæbjələri/','n. 词汇（量）','Reading expands your vocabulary.'],
-];
+<div class="app">
+  <!-- ================= 左侧：请柬预览 ================= -->
+  <section class="preview">
+    <div class="preview-scroll">
+      <div class="card" id="card" data-theme="jindian">
+        <div class="card-frame">
+          <div class="card-inner" id="cardInner">
 
-const imgOf = w => `https://picsum.photos/seed/${w}/600/360`;
-const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-};
+            <!-- 水墨底纹：梅枝 / 仙鹤 / 祥云 -->
+            <svg class="watermark" viewBox="0 0 400 600" fill="none" aria-hidden="true">
+              <g stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M-12 528 C 55 486 130 476 212 448"/>
+                <path d="M66 498 C 80 482 100 478 114 484"/>
+                <path d="M140 470 C 150 456 166 454 176 460"/>
+                <path d="M232 442 C 244 430 258 432 266 440"/>
+              </g>
+              <g stroke="currentColor" stroke-width="1.6">
+                <circle cx="66" cy="498" r="7"/>
+                <circle cx="114" cy="484" r="7"/>
+                <circle cx="140" cy="470" r="6"/>
+                <circle cx="212" cy="448" r="8"/>
+                <circle cx="266" cy="440" r="6"/>
+                <circle cx="176" cy="460" r="5"/>
+              </g>
+              <g fill="currentColor">
+                <circle cx="66" cy="498" r="1.8"/>
+                <circle cx="114" cy="484" r="1.8"/>
+                <circle cx="140" cy="470" r="1.6"/>
+                <circle cx="212" cy="448" r="2"/>
+                <circle cx="266" cy="440" r="1.6"/>
+              </g>
+              <g transform="translate(252 44)">
+                <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M2 46 C 8 22 32 12 58 16 C 82 19 92 34 88 46 C 80 66 42 74 10 64 C 0 61 -2 52 2 46 Z"/>
+                  <path d="M62 18 C 68 6 76 -2 86 -7"/>
+                  <path d="M30 72 L 30 92"/>
+                  <path d="M52 72 L 52 92"/>
+                  <path d="M14 34 C 26 22 44 20 54 26"/>
+                  <path d="M30 92 L 22 98"/>
+                  <path d="M52 92 L 60 98"/>
+                </g>
+                <circle cx="87" cy="-8" r="5.5" stroke="currentColor" stroke-width="2"/>
+                <path d="M92 -9 L 104 -13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="86" cy="-9" r="1.4" fill="currentColor"/>
+              </g>
+              <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M34 66 q 10 -15 23 -4"/>
+                <path d="M58 62 q 11 -16 25 -6"/>
+                <path d="M84 62 q 8 -13 20 -5"/>
+                <path d="M104 70 q 6 -10 16 -6"/>
+              </g>
+            </svg>
 
-// ---------- 本地存储层（localStorage 模拟 sqflite 表结构）----------
-const DB = {
-  load(){
-    const raw = localStorage.getItem('word_study_db');
-    if (raw) return JSON.parse(raw);
-    // 首次启动：写入内置词库
-    const words = BUILTIN_WORDS.map((r,i)=>({
-      id:i+1, book:'CET4', word:r[0], phonetic:r[1], meaning:r[2], example:r[3],
-      imageUrl:imgOf(r[0]),
-      easeFactor:2.5, intervalDays:0, nextReview:0, repetitions:0, status:0
-    }));
-    const db = { words, wrong:{}, logs:{}, settings:{ dailyNew:10, currentBook:'CET4' } };
-    localStorage.setItem('word_study_db', JSON.stringify(db));
-    return db;
-  },
-  save(db){ localStorage.setItem('word_study_db', JSON.stringify(db)); }
-};
-let db = DB.load();
+            <div class="xi-watermark" id="xiWatermark">囍</div>
 
-// ---------- SM-2 间隔重复算法（与 Flutter SrsEngine.review 一致）----------
-function srsReview(w, quality){
-  let ef = w.easeFactor, reps = w.repetitions, interval = w.intervalDays;
-  if (quality >= 3){
-    interval = reps===0 ? 1 : reps===1 ? 6 : Math.round(interval*ef);
-    reps += 1;
-  } else { reps = 0; interval = 1; }
-  ef = ef + (0.1 - (5-quality)*(0.08+(5-quality)*0.02));
-  if (ef < 1.3) ef = 1.3;
-  return { ...w, easeFactor:+ef.toFixed(2), intervalDays:interval,
-           nextReview:Date.now()+interval*86400000, repetitions:reps,
-           status: reps>=3 ? 2 : 1 };
-}
+            <div class="card-content">
+              <div class="top-en" id="topEn">WELCOME TO THE WEDDING</div>
 
-// ---------- TTS 发音 ----------
-function speak(text){
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US'; u.rate = 0.85;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
-}
+              <h1 class="title">
+                <span id="titleA">执子之手</span>
+                <span class="xi" id="xiChar">囍</span>
+                <span id="titleB">与子偕老</span>
+              </h1>
 
-// ---------- 打卡 ----------
-function bump(field){
-  const t = todayStr();
-  if(!db.logs[t]) db.logs[t] = {newCount:0,reviewCount:0,correctCount:0,wrongCount:0};
-  db.logs[t][field]++; DB.save(db);
-}
-const todayLog = () => db.logs[todayStr()] || {newCount:0,reviewCount:0,correctCount:0,wrongCount:0};
-const bookWords = () => db.words.filter(w=>w.book===db.settings.currentBook);
-const newWords = n => bookWords().filter(w=>w.status===0).slice(0,n);
-const dueWords = () => bookWords().filter(w=>w.status>0 && w.nextReview<=Date.now());
+              <div class="photo-frame" id="photoFrame" title="点击上传 / 更换照片">
+                <div class="photo-img" id="photoImg"></div>
+                <div class="photo-empty" id="photoEmpty">
+                  <span class="pe-xi">囍</span>
+                  <span class="pe-txt">点击或拖入<br>上传婚纱照</span>
+                </div>
+              </div>
 
-// ======================================================================
-// 视图渲染
-// ======================================================================
-const view = document.getElementById('view');
-let tab = 'home';
-const TABS = [
-  ['home','🏠','首页'],['review','🔄','复习'],['quiz','📝','答题'],
-  ['wrong','🔖','错题本'],['stats','📊','统计']
-];
-function renderNav(){
-  document.getElementById('nav').innerHTML = TABS.map(([k,icon,label])=>
-    `<button class="${tab===k?'active':''}" onclick="go('${k}')"><span>${icon}</span>${label}</button>`
-  ).join('');
-}
-function go(k){ tab=k; session=null; render(); }
-function render(){ renderNav(); ({home:renderHome,review:renderReview,quiz:renderQuiz,wrong:renderWrong,stats:renderStats})[tab](); window.scrollTo(0,0); }
+              <div class="invite-line" id="inviteLine">诚邀您来参加</div>
 
-// ---------- 首页 ----------
-function renderHome(){
-  const log = todayLog(), daily = db.settings.dailyNew;
-  const remaining = Math.max(0, daily - log.newCount);
-  const pct = Math.min(100, log.newCount/daily*100);
-  const books = [...new Set(db.words.map(w=>w.book))];
-  view.innerHTML = `
-    <div class="card row">
-      <span style="font-size:30px">📖</span>
-      <div class="grow"><div class="muted">当前词书</div>
-        <b style="font-size:18px">${db.settings.currentBook}</b></div>
-      <select class="select" onchange="db.settings.currentBook=this.value;DB.save(db);render()">
-        ${books.map(b=>`<option ${b===db.settings.currentBook?'selected':''}>${b}</option>`).join('')}
-      </select>
-    </div>
-    <div class="card row">
-      <span style="font-size:30px">⚙️</span>
-      <div class="grow"><div class="muted">每日新词</div><b>${daily} 个 / 天</b></div>
-      <select class="select" onchange="db.settings.dailyNew=+this.value;DB.save(db);render()">
-        ${[5,10,15,20,30,50].map(n=>`<option ${n===daily?'selected':''}>${n}</option>`).join('')}
-      </select>
-    </div>
-    <div class="card">
-      <h2>今日学习进度</h2>
-      <div class="progress"><i style="width:${pct}%"></i></div>
-      <p class="muted" style="margin-top:8px">新词 ${log.newCount}/${daily} · 复习 ${log.reviewCount} · 答对 ${log.correctCount} · 答错 ${log.wrongCount}</p>
-    </div>
-    <button class="btn btn-primary" ${remaining?'':'disabled'} onclick="startLearn(${remaining})">
-      ▶ ${remaining?`开始学习（剩余 ${remaining} 个新词）`:'今日新词已学完'}
-    </button>
-    <div style="height:12px"></div>
-    <label class="btn btn-outline">📂 导入 CSV 词库
-      <input type="file" accept=".csv" style="display:none" onchange="importCsv(this)">
-    </label>
-    <p class="muted" style="text-align:center;margin-top:8px">CSV 格式：word,phonetic,meaning,example[,book]</p>`;
-}
+              <div class="couple">
+                <span>新郎</span>
+                <b class="name" id="groom">夏仟叙</b>
+                <span class="amp">&amp;</span>
+                <span>新娘</span>
+                <b class="name" id="bride">林喜棠</b>
+              </div>
 
-// CSV 导入（对应 Flutter 版 importFromCsv）
-function importCsv(input){
-  const f = input.files[0]; if(!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const lines = reader.result.split(/\r?\n/).filter(l=>l.trim());
-    let count = 0, maxId = Math.max(0,...db.words.map(w=>w.id));
-    lines.forEach((line,i)=>{
-      const r = line.split(',').map(s=>s.trim());
-      if(i===0 && r[0].toLowerCase()==='word') return;
-      if(!r[0]) return;
-      const book = r[4]||'CUSTOM';
-      if(db.words.some(w=>w.book===book && w.word===r[0])) return;
-      db.words.push({id:++maxId, book, word:r[0], phonetic:r[1]||'', meaning:r[2]||'',
-        example:r[3]||'', imageUrl:imgOf(r[0]),
-        easeFactor:2.5, intervalDays:0, nextReview:0, repetitions:0, status:0});
-      count++;
-    });
-    DB.save(db); alert(`成功导入 ${count} 个单词`); render();
-  };
-  reader.readAsText(f);
-}
+              <div class="event" id="eventName">结婚典礼</div>
 
-// ---------- 单词卡片（翻转动画）----------
-function cardHtml(w){
-  const stars = '★'.repeat(Math.min(5,w.repetitions)) + '☆'.repeat(5-Math.min(5,w.repetitions));
-  return `
-  <div class="flip-wrap">
-    <div class="flip-inner" id="flipCard" onclick="this.classList.toggle('flipped')">
-      <div class="face">
-        <img src="${w.imageUrl}" onerror="this.style.display='none'">
-        <div class="center">
-          <div class="word-big">${w.word}</div>
-          <div class="phonetic">${w.phonetic||''}</div>
-          <button class="speak" onclick="event.stopPropagation();speak('${w.word}')">🔊</button>
-          <div class="muted">点击卡片查看释义</div>
-        </div>
-      </div>
-      <div class="face back">
-        <div class="center">
-          <div class="word-big" style="color:var(--primary);font-size:26px">${w.word}</div>
-          <div class="stars">${stars}</div>
-          <hr style="width:80%;border:none;border-top:1px solid #eee;margin:8px 0">
-          <div class="meaning">${w.meaning}</div>
-          <div class="example">${w.example||''}</div>
-          <button class="speak" style="font-size:24px" onclick="event.stopPropagation();speak('${(w.example||w.word).replace(/'/g,"\\'")}')">🔊</button>
+              <div class="date-row">
+                <div class="side-l">谨<br>定<br>于</div>
+                <div class="date-main">
+                  <div>公历：<b id="solarText">2026年05月20日</b></div>
+                  <div>农历：<b id="lunarText">丙午年四月初四</b></div>
+                </div>
+                <div class="side-r" id="weekday">星期三</div>
+              </div>
+
+              <div class="banquet" id="banquetLine">敬备喜筵 恭候光临</div>
+
+              <div class="venue">
+                <b id="hotel">富华酒店</b>
+                <span class="dot">·</span>
+                <span id="timeStr">PM12:00</span>
+                <span class="dot">·</span>
+                <b id="hall">如意厅</b>
+              </div>
+
+              <div class="address" id="address">广州市颐和区长青大道299号</div>
+
+              <div class="map-wrap">
+                <a class="map-btn" id="mapBtn" target="_blank" rel="noopener">📍 <span id="mapLabel">点击查看地图 · 一键导航</span></a>
+              </div>
+
+              <div class="signoff" id="signoff">夏父 夏母夫妇敬邀</div>
+            </div>
+
+          </div>
         </div>
       </div>
     </div>
-  </div>`;
-}
+  </section>
 
-// ---------- 学习模式（新词：认识 / 不认识）----------
-let session = null;
-function startLearn(n){
-  session = { type:'learn', list:newWords(n), idx:0 };
-  if(!session.list.length){ alert('本词书没有更多新词了！'); return; }
-  tab='home'; renderSession();
-}
-function renderSession(){
-  const s = session;
-  if(s.idx >= s.list.length){ renderFinish(); return; }
-  const w = s.list[s.idx];
-  const bar = `<div class="progress" style="margin-bottom:14px"><i style="width:${s.idx/s.list.length*100}%"></i></div>`;
-  if(s.type==='learn'){
-    view.innerHTML = `<div class="card" style="padding:10px 14px"><b>新词学习 ${s.idx+1}/${s.list.length}</b></div>${bar}${cardHtml(w)}
-      <div class="row" style="margin-top:14px">
-        <button class="btn btn-wrong grow" onclick="grade(false)">✕ 不认识</button>
-        <button class="btn btn-correct grow" onclick="grade(true)">✓ 认识</button>
-      </div>`;
-  } else { // review
-    view.innerHTML = `<div class="card" style="padding:10px 14px"><b>复习 ${s.idx+1}/${s.list.length}</b></div>${bar}${cardHtml(w)}
-      <div class="row" style="margin-top:14px;gap:8px">
-        <button class="btn btn-wrong grow" onclick="gradeQ(1)">忘记</button>
-        <button class="btn btn-accent grow" onclick="gradeQ(3)">模糊</button>
-        <button class="btn btn-correct grow" onclick="gradeQ(5)">记得</button>
-      </div>`;
-  }
-}
-function applySrs(w, quality){
-  const updated = srsReview(w, quality);
-  Object.assign(db.words.find(x=>x.id===w.id), updated);
-  if(quality<3){ db.wrong[w.id]=(db.wrong[w.id]||0)+1; bump('wrongCount'); }
-  else { bump('correctCount'); if(quality>=4) delete db.wrong[w.id]; }
-  DB.save(db);
-}
-function grade(known){
-  const w = session.list[session.idx];
-  applySrs(w, known?4:1); bump('newCount');
-  session.idx++; renderSession();
-}
-function gradeQ(q){
-  applySrs(session.list[session.idx], q); bump('reviewCount');
-  session.idx++; renderSession();
-}
-function renderFinish(){
-  const isLearn = session.type==='learn';
-  view.innerHTML = `<div class="finish"><div class="emoji">${isLearn?'🎉':'✅'}</div>
-    <h2 style="font-size:22px;margin:14px 0">${isLearn?'今日新词学习完成！':'本轮复习完成！'}</h2>
-    <button class="btn btn-primary" onclick="go('home')">返回首页</button></div>`;
-}
+  <!-- ================= 右侧：编辑面板 ================= -->
+  <aside class="editor">
 
-// ---------- 复习页 ----------
-function renderReview(){
-  if(session && session.type==='review'){ renderSession(); return; }
-  const due = dueWords();
-  view.innerHTML = due.length
-    ? `<div class="card"><h2>📚 ${due.length} 个单词到期待复习</h2>
-       <p class="muted">SRS 已为你筛选出需要巩固的单词</p></div>
-       <button class="btn btn-accent" onclick="startReview()">开始复习</button>`
-    : `<div class="finish"><div class="emoji">🌱</div><h2>暂无到期单词</h2>
-       <p class="muted" style="margin:10px 0 20px">先去学习一些新词吧</p>
-       <button class="btn btn-primary" onclick="go('home')">去学习</button></div>`;
-}
-function startReview(){ session={type:'review',list:dueWords(),idx:0}; renderSession(); }
-
-// ---------- 答题模式（英选汉 4 选 1）----------
-let quiz = null;
-function renderQuiz(){
-  if(!quiz){
-    const all = bookWords();
-    const learning = all.filter(w=>w.status===1).sort(()=>Math.random()-.5);
-    const fresh = all.filter(w=>w.status===0).sort(()=>Math.random()-.5);
-    const qs = [...learning,...fresh].slice(0,10);
-    if(qs.length<4){ view.innerHTML=`<div class="finish"><div class="emoji">📭</div><h2>词库单词不足，无法出题</h2></div>`; return; }
-    quiz = { list:qs, idx:0, score:0, chosen:null };
-  }
-  if(quiz.idx >= quiz.list.length){
-    view.innerHTML = `<div class="finish"><div class="emoji">🏆</div>
-      <h2 style="font-size:24px">本轮得分：${quiz.score} / ${quiz.list.length}</h2>
-      <button class="btn btn-primary" style="margin-top:16px" onclick="quiz=null;renderQuiz()">再来一轮</button></div>`;
-    return;
-  }
-  const w = quiz.list[quiz.idx];
-  const others = bookWords().filter(x=>x.id!==w.id && x.meaning).map(x=>x.meaning);
-  const opts = [...new Set(others)].sort(()=>Math.random()-.5).slice(0,3);
-  opts.push(w.meaning); opts.sort(()=>Math.random()-.5);
-  quiz.opts = opts;
-  view.innerHTML = `
-    <div class="card" style="padding:10px 14px"><b>答题 ${quiz.idx+1}/${quiz.list.length}</b></div>
-    <div class="progress" style="margin-bottom:24px"><i style="width:${quiz.idx/quiz.list.length*100}%"></i></div>
-    <div class="card center" style="min-height:160px">
-      <div class="word-big">${w.word}</div>
-      <div class="phonetic">${w.phonetic||''}</div>
-      <button class="speak" onclick="speak('${w.word}')">🔊</button>
-    </div>
-    <div style="height:12px"></div>
-    ${opts.map(o=>`<button class="option" onclick="answer(this,'${o.replace(/'/g,"\\'")}')">${o}</button>`).join('')}`;
-}
-function answer(el, opt){
-  if(quiz.chosen!==null) return;
-  const w = quiz.list[quiz.idx];
-  const correct = opt===w.meaning;
-  quiz.chosen = opt;
-  document.querySelectorAll('.option').forEach(b=>{
-    if(b.textContent===w.meaning) b.classList.add('right');
-    else if(b===el && !correct) b.classList.add('bad');
-  });
-  if(correct) quiz.score++;
-  applySrs(w, correct?5:1);
-  setTimeout(()=>{ quiz.idx++; quiz.chosen=null; renderQuiz(); }, 700);
-}
-
-// ---------- 错题本 ----------
-function renderWrong(){
-  const ids = Object.keys(db.wrong).map(Number);
-  const rows = ids.map(id=>db.words.find(w=>w.id===id)).filter(Boolean)
-                  .sort((a,b)=>db.wrong[b.id]-db.wrong[a.id]);
-  view.innerHTML = rows.length ? `
-    <button class="btn btn-accent" style="margin-bottom:12px" onclick="drillWrong()">🔁 全部重新复习</button>
-    ${rows.map(w=>`<div class="card row">
-      <button class="speak" style="font-size:22px;margin:0" onclick="speak('${w.word}')">🔊</button>
-      <div class="grow"><b>${w.word}</b> <span class="muted">${w.phonetic||''}</span>
-        <div class="muted">${w.meaning}</div></div>
-      <span class="tag">错 ${db.wrong[w.id]} 次</span>
-      <button class="speak" style="font-size:16px;color:var(--sub)" title="移出错题本"
-        onclick="delete db.wrong[${w.id}];DB.save(db);render()">✕</button>
-    </div>`).join('')}`
-    : `<div class="finish"><div class="emoji">🎊</div><h2>太棒了，暂无错题！</h2></div>`;
-}
-function drillWrong(){
-  const words = Object.keys(db.wrong).map(id=>db.words.find(w=>w.id==+id)).filter(Boolean);
-  if(words.length<4){ alert('错题少于 4 个，无法组卷'); return; }
-  quiz = { list:words.sort(()=>Math.random()-.5), idx:0, score:0, chosen:null };
-  tab='quiz'; render();
-}
-
-// ---------- 统计页 ----------
-function renderStats(){
-  const days = Object.keys(db.logs).length;
-  const learned = db.words.filter(w=>w.status>0).length;
-  const mastered = db.words.filter(w=>w.status===2).length;
-  // 近 7 天柱状图
-  const cols = [];
-  for(let i=6;i>=0;i--){
-    const d = new Date(Date.now()-i*86400000);
-    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    const log = db.logs[key]||{newCount:0,reviewCount:0};
-    cols.push({label:key.slice(5), total:log.newCount+log.reviewCount});
-  }
-  const max = Math.max(1,...cols.map(c=>c.total));
-  view.innerHTML = `
-    <div class="stat-grid">
-      <div class="card"><div style="font-size:24px">📅</div><div class="stat-num">${days}</div><div class="muted">学习天数</div></div>
-      <div class="card"><div style="font-size:24px">🎓</div><div class="stat-num">${learned}</div><div class="muted">累计学习</div></div>
-      <div class="card"><div style="font-size:24px">✅</div><div class="stat-num">${mastered}</div><div class="muted">已掌握</div></div>
-    </div>
-    <div class="card">
-      <h2>近 7 天学习量（新学 + 复习）</h2>
-      <div class="bars">
-        ${cols.map(c=>`<div class="bar-col">
-          <span class="bar-label">${c.total||''}</span>
-          <div class="bar" style="height:${c.total/max*120}px"></div>
-          <span class="bar-label">${c.label}</span>
-        </div>`).join('')}
+    <section class="panel">
+      <h3>🎨 主题样式</h3>
+      <div class="themes">
+        <button type="button" class="theme-btn" data-theme="jindian"><span class="sw"></span><span>米金经典<small>参考款</small></span></button>
+        <button type="button" class="theme-btn" data-theme="zhusha"><span class="sw"></span><span>朱砂喜庆</span></button>
+        <button type="button" class="theme-btn" data-theme="qinghua"><span class="sw"></span><span>青花水墨</span></button>
+        <button type="button" class="theme-btn" data-theme="yanzhi"><span class="sw"></span><span>胭脂温柔</span></button>
       </div>
-    </div>`;
-}
+      <label>整体字号
+        <input type="range" id="fontScale" min="0.8" max="1.35" step="0.01">
+      </label>
+      <label class="check"><input type="checkbox" id="wm"> 显示水墨底纹与囍字水印</label>
+      <label class="check"><input type="checkbox" id="arch"> 拱形（中式团扇）照片</label>
+    </section>
 
-render();
-</script>
+    <section class="panel">
+      <h3>🖼 照片 DIY</h3>
+      <div class="dropzone" id="dropzone">
+        <span class="dz-t">点击选择 或 拖入照片</span>
+        <small>JPG / PNG，自动压缩保存</small>
+        <input type="file" id="filePhoto" accept="image/*" hidden>
+      </div>
+      <label>缩放
+        <input type="range" id="photoScale" min="1" max="2.5" step="0.01">
+      </label>
+      <label>上下位置
+        <input type="range" id="photoPos" min="0" max="100" step="1">
+      </label>
+      <label>亮度
+        <input type="range" id="photoBright" min="60" max="140" step="1">
+      </label>
+      <button class="btn ghost small" id="btnRemovePhoto" type="button">移除照片</button>
+    </section>
+
+    <section class="panel">
+      <h3>✍️ 文案信息</h3>
+      <label>顶部英文 <input type="text" data-field="topEn"></label>
+      <div class="row2">
+        <label>标题上句 <input type="text" data-field="titleA"></label>
+        <label>标题下句 <input type="text" data-field="titleB"></label>
+      </div>
+      <label>中间囍字 <input type="text" data-field="xiChar" maxlength="4"></label>
+      <label>邀请语 <input type="text" data-field="inviteLine"></label>
+      <div class="row2">
+        <label>新郎 <input type="text" data-field="groom"></label>
+        <label>新娘 <input type="text" data-field="bride"></label>
+      </div>
+      <label>典礼名称 <input type="text" data-field="eventName"></label>
+      <label>敬语 <input type="text" data-field="banquetLine"></label>
+      <label>落款 <input type="text" data-field="signoff"></label>
+    </section>
+
+    <section class="panel">
+      <h3>📅 时间地点</h3>
+      <label>公历日期 <input type="date" id="solarDate"></label>
+      <label>农历（自动换算，可手动修改） <input type="text" id="lunarInput"></label>
+      <div class="row2">
+        <label>时间 <input type="text" data-field="timeStr" placeholder="如 PM12:00 / 午宴12:00"></label>
+        <label>酒店 <input type="text" data-field="hotel"></label>
+      </div>
+      <div class="row2">
+        <label>宴会厅 <input type="text" data-field="hall"></label>
+        <label>地址 <input type="text" data-field="address"></label>
+      </div>
+      <label>导航按钮文字 <input type="text" data-field="mapLabel"></label>
+      <label>🗺 地图链接 <input type="text" id="mapLink" placeholder="粘贴地图分享链接，或填 经度,纬度"></label>
+      <div class="hint" id="mapHint"></div>
+      <a class="btn ghost small" id="mapTest" target="_blank" rel="noopener" hidden>试打开导航链接 ↗</a>
+    </section>
+
+    <section class="panel">
+      <h3>🌄 背景图（可选）</h3>
+      <div class="dropzone" id="dropzoneBg">
+        <span class="dz-t">点击上传背景图</span>
+        <small>替换羊皮纸底纹，建议浅色</small>
+        <input type="file" id="fileBg" accept="image/*" hidden>
+      </div>
+      <button class="btn ghost small" id="btnRemoveBg" type="button">移除背景图</button>
+    </section>
+
+    <section class="panel">
+      <h3>📦 导出</h3>
+      <button class="btn primary block" id="btnExport2" type="button">⬇ 下载高清 PNG 图片</button>
+      <button class="btn ghost block" id="btnPrint2" type="button">🖨 打印 / 另存为 PDF</button>
+      <button class="btn danger block" id="btnReset" type="button">↺ 恢复默认内容</button>
+      <p class="hint">所有修改自动保存在本机浏览器，下次打开依然还在。下载图片需要联网加载绘图组件；若失败可用「打印 / 另存为 PDF」。</p>
+    </section>
+
+  </aside>
+</div>
+
+<!-- 图片保存浮层（微信内长按保存） -->
+<div class="img-overlay" id="imgOverlay" hidden>
+  <img id="overlayImg" alt="结婚请柬">
+  <p class="io-tip" id="overlayTip">长按图片 → 保存到相册</p>
+  <button class="io-close" id="overlayClose" type="button">关闭</button>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
